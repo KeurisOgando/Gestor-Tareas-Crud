@@ -1,0 +1,139 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestor de Tareas</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f5f7;
+            margin: 0;
+            padding: 30px 15px;
+            color: #222;
+        }
+
+        .contenedor {
+            max-width: 720px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 24px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        h1 {
+            margin-top: 0;
+            font-size: 22px;
+        }
+
+        .campo {
+            margin-bottom: 12px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 4px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        input[type="text"], textarea {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 8px 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 65px;
+        }
+
+        button {
+            background-color: #2563eb;
+            color: #fff;
+            border: none;
+            padding: 9px 16px;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+            button:hover {
+                background-color: #1d4ed8;
+            }
+
+        .mensaje {
+            margin-top: 12px;
+            font-size: 14px;
+            color: #15803d;
+        }
+
+        .lista-tareas {
+            margin-top: 20px;
+        }
+
+        .tarea-card {
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 10px;
+            background: #fafafa;
+        }
+    </style>
+</head>
+<body>
+    <div class="contenedor">
+        <h1>Gestor de Tareas</h1>
+
+        <form id="formTarea">
+            <div class="campo">
+                <label for="titulo">Titulo</label>
+                <input type="text" id="titulo" name="titulo">
+            </div>
+            <div class="campo">
+                <label for="descripcion">Descripcion</label>
+                <textarea id="descripcion" name="descripcion"></textarea>
+            </div>
+            <button type="submit">Agregar tarea</button>
+        </form>
+
+        <div id="mensaje" class="mensaje"></div>
+
+        <div id="listaTareas" class="lista-tareas"></div>
+    </div>
+
+    <script>
+        const formTarea = document.getElementById("formTarea");
+        const mensajeEl = document.getElementById("mensaje");
+        const listaTareasEl = document.getElementById("listaTareas");
+
+        formTarea.addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            const titulo = document.getElementById("titulo").value;
+            const descripcion = document.getElementById("descripcion").value;
+
+            const resp = await fetch("/api/tareas", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ titulo, descripcion })
+            });
+
+            if (resp.ok) {
+                const creada = await resp.json();
+                formTarea.reset();
+                mensajeEl.textContent = "Tarea guardada con ID " + creada.id;
+
+                const item = document.createElement("div");
+                item.className = "tarea-card";
+                item.textContent = "#" + creada.id + " - " + creada.titulo + (creada.descripcion ? ": " + creada.descripcion : "");
+                listaTareasEl.prepend(item);
+            }
+        });
+    </script>
+</body>
+</html>
