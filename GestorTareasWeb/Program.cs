@@ -39,11 +39,36 @@ namespace GestorTareasWeb
                 }
             });
 
+            app.MapPut("/api/tareas/{id:int}", (int id, ActualizarTareaRequest entrada) =>
+            {
+                lock (candado)
+                {
+                    var indice = tareas.FindIndex(t => t.Id == id);
+                    if (indice == -1)
+                    {
+                        return Results.NotFound(new { mensaje = $"No se encontró la tarea con id {id}." });
+                    }
+
+                    var actual = tareas[indice];
+                    var tareaActualizada = actual with
+                    {
+                        Titulo = string.IsNullOrWhiteSpace(entrada.Titulo) ? actual.Titulo : entrada.Titulo.Trim(),
+                        Descripcion = entrada.Descripcion is null ? actual.Descripcion : entrada.Descripcion.Trim(),
+                        Completada = entrada.Completada ?? actual.Completada
+                    };
+
+                    tareas[indice] = tareaActualizada;
+                    return Results.Ok(tareaActualizada);
+                }
+            });
+
             app.Run();
         }
     }
 
     public record CrearTareaRequest(string? Titulo, string? Descripcion);
+
+    public record ActualizarTareaRequest(string? Titulo, string? Descripcion, bool? Completada);
 
     public record TareaItem(int Id, string Titulo, string Descripcion, bool Completada);
 }
