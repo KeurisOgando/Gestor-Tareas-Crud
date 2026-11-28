@@ -56,7 +56,7 @@
             background-color: #2563eb;
             color: #fff;
             border: none;
-            padding: 9px 16px;
+            padding: 8px 14px;
             border-radius: 4px;
             font-size: 14px;
             cursor: pointer;
@@ -64,6 +64,14 @@
 
             button:hover {
                 background-color: #1d4ed8;
+            }
+
+        .btn-secundario {
+            background-color: #4b5563;
+        }
+
+            .btn-secundario:hover {
+                background-color: #374151;
             }
 
         .mensaje {
@@ -82,6 +90,28 @@
             padding: 12px;
             margin-bottom: 10px;
             background: #fafafa;
+        }
+
+        .tarea-titulo {
+            font-weight: bold;
+            font-size: 15px;
+        }
+
+        .completada {
+            text-decoration: line-through;
+            color: #6b7280;
+        }
+
+        .tarea-desc {
+            margin-top: 6px;
+            font-size: 14px;
+            color: #444;
+        }
+
+        .acciones-tarea {
+            margin-top: 10px;
+            display: flex;
+            gap: 8px;
         }
     </style>
 </head>
@@ -107,33 +137,103 @@
     </div>
 
     <script>
-        const formTarea = document.getElementById("formTarea");
-        const mensajeEl = document.getElementById("mensaje");
-        const listaTareasEl = document.getElementById("listaTareas");
+                const formTarea = document.getElementById("formTarea");
+                const mensajeEl = document.getElementById("mensaje");
+                const listaTareasEl = document.getElementById("listaTareas");
 
-        formTarea.addEventListener("submit", async (e) => {
-            e.preventDefault();
+                async function cargarTareas() {
+                    const resp = await fetch("/api/tareas");
+                    if (!resp.ok) return;
 
-            const titulo = document.getElementById("titulo").value;
-            const descripcion = document.getElementById("descripcion").value;
+                    const tareas = await resp.json();
+                    listaTareasEl.innerHTML = "";
 
-            const resp = await fetch("/api/tareas", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ titulo, descripcion })
-            });
+                    for (const tarea of tareas) {
+                        const item = document.createElement("div");
+                        item.className = "tarea-card";
 
-            if (resp.ok) {
-                const creada = await resp.json();
-                formTarea.reset();
-                mensajeEl.textContent = "Tarea guardada con ID " + creada.id;
+                        const tituloEl = document.createElement("div");
+                        tituloEl.className = "tarea-titulo" + (tarea.completada ? " completada" : "");
+                        tituloEl.textContent = "#" + tarea.id + " - " + tarea.titulo + (tarea.completada ? " (Completada)" : "");
 
-                const item = document.createElement("div");
-                item.className = "tarea-card";
-                item.textContent = "#" + creada.id + " - " + creada.titulo + (creada.descripcion ? ": " + creada.descripcion : "");
-                listaTareasEl.prepend(item);
-            }
-        });
+                        const descEl = document.createElement("div");
+                        descEl.className = "tarea-desc";
+                        descEl.textContent = tarea.descripcion || "";
+
+                        const acciones = document.createElement("div");
+                        acciones.className = "acciones-tarea";
+
+                        const btnCompletar = document.createElement("button");
+                        btnCompletar.type = "button";
+                        btnCompletar.textContent = tarea.completada ? "Marcar pendiente" : "Completar";
+                        btnCompletar.addEventListener("click", function () {
+                            actualizarTarea(tarea.id, { completada: !tarea.completada });
+                        });
+
+                        const btnEditar = document.createElement("button");
+                        btnEditar.type = "button";
+                        btnEditar.className = "btn-secundario";
+                        btnEditar.textContent = "Editar";
+                        btnEditar.addEventListener("click", function () {
+                            const nuevoTitulo = prompt("Nuevo titulo:", tarea.titulo);
+                            if (nuevoTitulo === null) return;
+
+                            const nuevaDesc = prompt("Nueva descripcion:", tarea.descripcion || "");
+                            if (nuevaDesc === null) return;
+
+                            actualizarTarea(tarea.id, {
+                                titulo: nuevoTitulo,
+                                descripcion: nuevaDesc
+                            });
+                        });
+
+                        acciones.appendChild(btnCompletar);
+                        acciones.appendChild(btnEditar);
+
+                        item.appendChild(tituloEl);
+                        if (tarea.descripcion) {
+                            item.appendChild(descEl);
+                        }
+                        item.appendChild(acciones);
+
+                        listaTareasEl.appendChild(item);
+                    }
+                }
+
+                async function actualizarTarea(id, datos) {
+                    const resp = await fetch("/api/tareas/" + id, {
+                        method: "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(datos)
+                    });
+
+                    if (resp.ok) {
+                        mensajeEl.textContent = "Tarea #" + id + " actualizada";
+                        await cargarTareas();
+                    }
+                }
+
+                formTarea.addEventListener("submit", async function (e) {
+                    e.preventDefault();
+
+                    const titulo = document.getElementById("titulo").value;
+                    const descripcion = document.getElementById("descripcion").value;
+
+                    const resp = await fetch("/api/tareas", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ titulo: titulo, descripcion: descripcion })
+                    });
+
+                    if (resp.ok) {
+                        const creada = await resp.json();
+                        formTarea.reset();
+                        mensajeEl.textContent = "Tarea guardada con ID " + creada.id;
+                        await cargarTareas();
+                    }
+                });
+
+                cargarTareas();
     </script>
 </body>
 </html>
