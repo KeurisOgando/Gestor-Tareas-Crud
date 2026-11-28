@@ -74,6 +74,14 @@
                 background-color: #374151;
             }
 
+        .btn-peligro {
+            background-color: #dc2626;
+        }
+
+            .btn-peligro:hover {
+                background-color: #b91c1c;
+            }
+
         .mensaje {
             margin-top: 12px;
             font-size: 14px;
@@ -187,8 +195,17 @@
                             });
                         });
 
+                        const btnEliminar = document.createElement("button");
+                        btnEliminar.type = "button";
+                        btnEliminar.className = "btn-peligro";
+                        btnEliminar.textContent = "Eliminar";
+                        btnEliminar.addEventListener("click", function () {
+                            eliminarTarea(tarea.id);
+                        });
+
                         acciones.appendChild(btnCompletar);
                         acciones.appendChild(btnEditar);
+                        acciones.appendChild(btnEliminar);
 
                         item.appendChild(tituloEl);
                         if (tarea.descripcion) {
@@ -209,6 +226,17 @@
 
                     if (resp.ok) {
                         mensajeEl.textContent = "Tarea #" + id + " actualizada";
+                        await cargarTareas();
+                    }
+                }
+
+                async function eliminarTarea(id) {
+                    const resp = await fetch("/api/tareas/" + id, {
+                        method: "DELETE"
+                    });
+
+                    if (resp.ok) {
+                        mensajeEl.textContent = "Tarea #" + id + " eliminada";
                         await cargarTareas();
                     }
                 }
