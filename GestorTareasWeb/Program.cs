@@ -16,6 +16,14 @@ namespace GestorTareasWeb
             var siguienteId = 1;
             var candado = new object();
 
+            app.MapGet("/api/tareas", () =>
+            {
+                lock (candado)
+                {
+                    return Results.Ok(tareas);
+                }
+            });
+
             app.MapPost("/api/tareas", (CrearTareaRequest entrada) =>
             {
                 lock (candado)
