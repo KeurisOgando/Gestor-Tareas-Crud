@@ -62,6 +62,21 @@ namespace GestorTareasWeb
                 }
             });
 
+            app.MapDelete("/api/tareas/{id:int}", (int id) =>
+            {
+                lock (candado)
+                {
+                    var indice = tareas.FindIndex(t => t.Id == id);
+                    if (indice == -1)
+                    {
+                        return Results.NotFound(new { mensaje = $"No se encontró la tarea con id {id}." });
+                    }
+
+                    tareas.RemoveAt(indice);
+                    return Results.Ok(new { mensaje = $"Tarea #{id} eliminada." });
+                }
+            });
+
             app.Run();
         }
     }
