@@ -82,6 +82,26 @@
                 background-color: #b91c1c;
             }
 
+        .barra-filtros {
+            margin-top: 18px;
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-filtro {
+            background-color: #e5e7eb;
+            color: #111827;
+        }
+
+            .btn-filtro:hover {
+                background-color: #d1d5db;
+            }
+
+            .btn-filtro.activo {
+                background-color: #2563eb;
+                color: #fff;
+            }
+
         .mensaje {
             margin-top: 12px;
             font-size: 14px;
@@ -89,7 +109,7 @@
         }
 
         .lista-tareas {
-            margin-top: 20px;
+            margin-top: 14px;
         }
 
         .tarea-card {
@@ -141,6 +161,12 @@
 
         <div id="mensaje" class="mensaje"></div>
 
+        <div class="barra-filtros">
+            <button type="button" id="filtroTodas" class="btn-filtro activo">Todas</button>
+            <button type="button" id="filtroPendientes" class="btn-filtro">Pendientes</button>
+            <button type="button" id="filtroCompletadas" class="btn-filtro">Completadas</button>
+        </div>
+
         <div id="listaTareas" class="lista-tareas"></div>
     </div>
 
@@ -148,15 +174,29 @@
                 const formTarea = document.getElementById("formTarea");
                 const mensajeEl = document.getElementById("mensaje");
                 const listaTareasEl = document.getElementById("listaTareas");
+                const filtroTodasBtn = document.getElementById("filtroTodas");
+                const filtroPendientesBtn = document.getElementById("filtroPendientes");
+                const filtroCompletadasBtn = document.getElementById("filtroCompletadas");
 
-                async function cargarTareas() {
-                    const resp = await fetch("/api/tareas");
-                    if (!resp.ok) return;
+                let tareasCache = [];
+                let filtroActual = "todas";
 
-                    const tareas = await resp.json();
+                function actualizarEstiloFiltros() {
+                    filtroTodasBtn.classList.toggle("activo", filtroActual === "todas");
+                    filtroPendientesBtn.classList.toggle("activo", filtroActual === "pendientes");
+                    filtroCompletadasBtn.classList.toggle("activo", filtroActual === "completadas");
+                }
+
+                function renderizarTareas() {
                     listaTareasEl.innerHTML = "";
 
-                    for (const tarea of tareas) {
+                    const filtradas = tareasCache.filter(function (t) {
+                        if (filtroActual === "pendientes") return !t.completada;
+                        if (filtroActual === "completadas") return t.completada;
+                        return true;
+                    });
+
+                    for (const tarea of filtradas) {
                         const item = document.createElement("div");
                         item.className = "tarea-card";
 
@@ -216,6 +256,32 @@
                         listaTareasEl.appendChild(item);
                     }
                 }
+
+                async function cargarTareas() {
+                    const resp = await fetch("/api/tareas");
+                    if (!resp.ok) return;
+
+                    tareasCache = await resp.json();
+                    renderizarTareas();
+                }
+
+                filtroTodasBtn.addEventListener("click", function () {
+                    filtroActual = "todas";
+                    actualizarEstiloFiltros();
+                    renderizarTareas();
+                });
+
+                filtroPendientesBtn.addEventListener("click", function () {
+                    filtroActual = "pendientes";
+                    actualizarEstiloFiltros();
+                    renderizarTareas();
+                });
+
+                filtroCompletadasBtn.addEventListener("click", function () {
+                    filtroActual = "completadas";
+                    actualizarEstiloFiltros();
+                    renderizarTareas();
+                });
 
                 async function actualizarTarea(id, datos) {
                     const resp = await fetch("/api/tareas/" + id, {
